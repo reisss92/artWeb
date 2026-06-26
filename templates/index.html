@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Классификатор для определения стиля картин</title>
+
+    <style>
+
+        *{
+            margin:0;
+            padding:0;
+            box-sizing:border-box;
+            font-family:'Segoe UI',sans-serif;
+        }
+
+        body{
+            background:linear-gradient(135deg,#0f172a,#1e293b);
+            color:white;
+            min-height:100vh;
+        }
+
+        .container{
+            width:1100px;
+            max-width:95%;
+            margin:40px auto;
+        }
+
+        .card{
+            background:#1e293b;
+            border-radius:20px;
+            padding:25px;
+            margin-bottom:25px;
+            box-shadow:0 8px 30px rgba(0,0,0,0.4);
+        }
+
+        h1{
+            text-align:center;
+            margin-bottom:30px;
+            color:#60a5fa;
+        }
+
+        h2{
+            margin-bottom:15px;
+            color:#93c5fd;
+        }
+
+        h3{
+            margin-bottom:10px;
+        }
+
+        input[type=text],
+        input[type=password],
+        select{
+            width:100%;
+            padding:12px;
+            border:none;
+            border-radius:10px;
+            background:#334155;
+            color:white;
+            margin-bottom:15px;
+            outline:none;
+        }
+
+        button{
+            padding:12px 20px;
+            border:none;
+            border-radius:10px;
+            background:#2563eb;
+            color:white;
+            cursor:pointer;
+            transition:0.3s;
+        }
+
+        button:hover{
+            background:#1d4ed8;
+        }
+
+        .danger{
+            background:#dc2626;
+        }
+
+        .danger:hover{
+            background:#b91c1c;
+        }
+
+        .warning{
+            background:#ea580c;
+        }
+
+        .warning:hover{
+            background:#c2410c;
+        }
+
+        .logout{
+            background:#475569;
+        }
+
+        .logout:hover{
+            background:#334155;
+        }
+
+        .auth-container{
+            display:flex;
+            gap:30px;
+        }
+
+        .auth-container .card{
+            flex:1;
+        }
+
+        form{
+            width:100%;
+        }
+
+        .drop-zone{
+            display:flex;
+            flex-direction:column;
+            justify-content:center;
+            align-items:center;
+
+            width:100%;
+            min-height:200px;
+
+            border:3px dashed #60a5fa;
+            border-radius:20px;
+
+            padding:40px;
+            margin:20px 0;
+
+            text-align:center;
+            cursor:pointer;
+            transition:0.3s;
+
+            background:#1e293b;
+        }
+
+        .drop-zone:hover{
+            background:#334155;
+        }
+
+        .drop-zone.dragover{
+            background:#1d4ed8;
+        }
+
+        .drop-zone input{
+            display:none;
+        }
+
+        .drop-zone p{
+            margin:0;
+            width:100%;
+            font-size:20px;
+            text-align:center;
+        }
+
+        .predict-button{
+            display:flex;
+            justify-content:center;
+            margin-top:20px;
+        }
+
+        .preview{
+            text-align:center;
+            margin-top:20px;
+        }
+
+        .preview img{
+            max-width:300px;
+            border-radius:15px;
+        }
+
+        .confidence-green{
+            color:#22c55e;
+            font-size:28px;
+            font-weight:bold;
+        }
+
+        .confidence-orange{
+            color:#f59e0b;
+            font-size:28px;
+            font-weight:bold;
+        }
+
+        .confidence-red{
+            color:#ef4444;
+            font-size:28px;
+            font-weight:bold;
+        }
+
+        .probability{
+            margin:15px 0;
+        }
+
+        .probability-label{
+            margin-bottom:5px;
+        }
+
+        .bar{
+            width:100%;
+            background:#334155;
+            border-radius:10px;
+            overflow:hidden;
+            height:25px;
+        }
+
+        .fill{
+            background:#3b82f6;
+            height:100%;
+            text-align:right;
+            padding-right:10px;
+            line-height:25px;
+            color:white;
+        }
+
+        .profile-grid{
+            display:grid;
+            grid-template-columns:repeat(2,1fr);
+            gap:20px;
+        }
+
+        .profile-item{
+            background:#334155;
+            padding:15px;
+            border-radius:10px;
+        }
+
+        .history-item{
+            display:flex;
+            align-items:center;
+            gap:20px;
+            background:#334155;
+            padding:15px;
+            border-radius:15px;
+            margin-bottom:15px;
+        }
+
+        .history-image{
+            width:100px;
+            height:100px;
+            object-fit:cover;
+            border-radius:10px;
+        }
+
+        .history-info{
+            flex:1;
+        }
+
+        .error{
+            color:#ef4444;
+            margin-top:15px;
+            text-align:center;
+        }
+
+        .success{
+            color:#22c55e;
+            margin-top:15px;
+            text-align:center;
+        }
+
+        @media(max-width:800px){
+
+            .auth-container{
+                flex-direction:column;
+            }
+
+            .profile-grid{
+                grid-template-columns:1fr;
+            }
+
+            .history-item{
+                flex-direction:column;
+                text-align:center;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+{% if not logged_in %}
+
+    <h1>🎨 Классификатор для определения стиля картин</h1>
+
+    <div class="auth-container">
+
+        <div class="card">
+
+            <h2>Вход</h2>
+
+            <form method="POST">
+
+                <input
+                        type="text"
+                        name="username"
+                        placeholder="Логин"
+                        required>
+
+                <input
+                        type="password"
+                        name="password"
+                        placeholder="Пароль"
+                        required>
+
+                <button
+                        type="submit"
+                        name="login">
+                    Войти
+                </button>
+
+            </form>
+
+        </div>
+
+        <div class="card">
+
+            <h2>Регистрация</h2>
+
+            <form method="POST">
+
+                <input
+                        type="text"
+                        name="reg_username"
+                        placeholder="Логин"
+                        required>
+
+                <input
+                        type="password"
+                        name="reg_password"
+                        placeholder="Пароль"
+                        required>
+
+                <input
+                        type="password"
+                        name="reg_confirm_password"
+                        placeholder="Повторите пароль"
+                        required>
+
+                <button
+                        type="submit"
+                        name="register">
+                    Зарегистрироваться
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <div class="error">{{ error }}</div>
+    <div class="success">{{ success }}</div>
+
+{% else %}
+
+    <h1>🎨 Классификатор для определения стиля картин</h1>
+
+    <div class="card">
+
+        <h2>Профиль пользователя</h2>
+
+        <div class="profile-grid">
+
+            <div class="profile-item">
+                <b>Пользователь:</b><br>
+                {{ profile.username }}
+            </div>
+
+            <div class="profile-item">
+                <b>Дата регистрации:</b><br>
+                {{ profile.created_at }}
+            </div>
+
+            <div class="profile-item">
+                <b>Всего определений:</b><br>
+                {{ profile.total_predictions }}
+            </div>
+
+            <div class="profile-item">
+                <b>Самый частый стиль:</b><br>
+                {{ profile.favorite_style }}
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="card">
+
+        <h2>Определение стиля картины</h2>
+
+        <form method="POST" enctype="multipart/form-data">
+
+            <label class="drop-zone" id="drop-zone">
+
+                <input
+                        type="file"
+                        name="image"
+                        id="file-input"
+                        accept="image/*"
+                        required>
+
+                <p id="drop-text">
+                    Перетащите изображение сюда<br><br>
+                    или нажмите для выбора файла
+                </p>
+
+            </label>
+
+            <div class="predict-button">
+
+                <button
+                        type="submit"
+                        name="predict">
+                    Определить стиль
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+    {% if image_data %}
+
+    <div class="card">
+
+        <h2>Результат</h2>
+
+        <div class="preview">
+            <img src="data:image/jpeg;base64,{{ image_data }}">
+        </div>
+
+        <br>
+
+        <h2>{{ prediction }}</h2>
+
+        <div class="confidence-{{ confidence_class }}">
+            {{ confidence }}%
+        </div>
+
+        <br>
+
+        <h3>Вероятности по всем стилям</h3>
+
+        {% for item in probabilities %}
+
+            <div class="probability">
+
+                <div class="probability-label">
+                    {{ item.style }}
+                </div>
+
+                <div class="bar">
+                    <div
+                            class="fill"
+                            style="width: {{ item.probability }}%;">
+                        {{ item.probability }}%
+                    </div>
+                </div>
+
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+    {% endif %}
+
+    <div class="card">
+
+        <h2>История определений</h2>
+
+        <form method="GET">
+
+            <select name="style_filter">
+
+                <option value="">
+                    Все стили
+                </option>
+
+                {% for style in styles %}
+
+                    <option
+                            value="{{ style }}"
+                            {% if selected_style == style %}
+                            selected
+                            {% endif %}
+                    >
+                        {{ style }}
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+            <button type="submit">
+                Применить фильтр
+            </button>
+
+        </form>
+
+        <br>
+
+        {% if user_history %}
+
+            {% for item in user_history %}
+
+                <div class="history-item">
+
+                    <img
+                            class="history-image"
+                            src="data:image/jpeg;base64,{{ item.image }}">
+
+                    <div class="history-info">
+
+                        <b>Стиль:</b> {{ item.style }}
+
+                        <br><br>
+
+                        <b>Уверенность:</b> {{ item.confidence }}%
+
+                    </div>
+
+                    <form method="POST">
+
+                        <input
+                                type="hidden"
+                                name="history_id"
+                                value="{{ item.id }}">
+
+                        <button
+                                class="danger"
+                                type="submit"
+                                name="delete_history">
+                            Удалить
+                        </button>
+
+                    </form>
+
+                </div>
+
+            {% endfor %}
+
+            <form method="POST">
+
+                <button
+                        class="warning"
+                        type="submit"
+                        name="clear_history">
+                    Очистить всю историю
+                </button>
+
+            </form>
+
+        {% else %}
+
+            <p>История пока пуста</p>
+
+        {% endif %}
+
+    </div>
+
+    <form method="POST">
+
+        <button
+                class="logout"
+                type="submit"
+                name="logout">
+            Выйти
+        </button>
+
+    </form>
+
+{% endif %}
+
+</div>
+
+<script>
+
+const dropZone = document.getElementById("drop-zone");
+const input = document.getElementById("file-input");
+const text = document.getElementById("drop-text");
+
+if (dropZone){
+
+    dropZone.addEventListener("dragover",(e)=>{
+        e.preventDefault();
+        dropZone.classList.add("dragover");
+    });
+
+    dropZone.addEventListener("dragleave",()=>{
+        dropZone.classList.remove("dragover");
+    });
+
+    dropZone.addEventListener("drop",(e)=>{
+
+        e.preventDefault();
+
+        dropZone.classList.remove("dragover");
+
+        const files = e.dataTransfer.files;
+
+        input.files = files;
+
+        if(files.length > 0){
+            text.innerHTML =
+                "Выбран файл:<br><br><b>" +
+                files[0].name +
+                "</b>";
+        }
+
+    });
+
+    input.addEventListener("change",()=>{
+
+        if(input.files.length > 0){
+            text.innerHTML =
+                "Выбран файл:<br><br><b>" +
+                input.files[0].name +
+                "</b>";
+        }
+
+    });
+
+}
+
+</script>
+
+</body>
+</html>
